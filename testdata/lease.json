@@ -1,0 +1,71 @@
+{
+  "description": "リース署名のテストベクター。鍵はこのテスト専用の使い捨てで、本番の鍵ではない。Go SDK（ousiassllc/license-go）はこのファイルをコピーして、expectedLease の検証（公開鍵・署名・payload）に使える。Ed25519 は決定的なので、同じ鍵・入力・時刻から常に同じ文字列になる。",
+  "format": {
+    "lease": "<b64url(payload JSON)>.<b64url(Ed25519 署名)>（パディングなし）。署名対象は左側の文字列の ASCII バイト列",
+    "privateKeyPkcs8Base64": "LICENSE_SIGNING_KEY と同じ形式（PKCS#8 の標準 base64）",
+    "publicKeyRawBase64": "Ed25519 公開鍵 32 バイトの標準 base64",
+    "now": "発行時刻（UTC の epoch 秒）= iat"
+  },
+  "kid": "lic-test-1",
+  "publicKeyRawBase64": "aD1aaP6yllf79sCAqXZZLtIbK88ZCODqzo0Kig0efaI=",
+  "cases": [
+    {
+      "name": "standard-default-grace",
+      "now": 1700000000,
+      "input": {
+        "licenseId": "lic_FAKE_standard",
+        "product": "mam",
+        "deviceId": "dev_FAKE_0123456789abcdef",
+        "plan": {
+          "id": "mam-standard-monthly",
+          "max_devices": 3,
+          "priority_support": 0,
+          "offline_grace_days": null
+        }
+      },
+      "expectedPayload": {
+        "v": 1,
+        "kid": "lic-test-1",
+        "lid": "lic_FAKE_standard",
+        "product": "mam",
+        "plan": "mam-standard-monthly",
+        "device": "dev_FAKE_0123456789abcdef",
+        "priority": false,
+        "max_devices": 3,
+        "iat": 1700000000,
+        "exp": 1700604800
+      },
+      "expectedLease": "eyJ2IjoxLCJraWQiOiJsaWMtdGVzdC0xIiwibGlkIjoibGljX0ZBS0Vfc3RhbmRhcmQiLCJwcm9kdWN0IjoibWFtIiwicGxhbiI6Im1hbS1zdGFuZGFyZC1tb250aGx5IiwiZGV2aWNlIjoiZGV2X0ZBS0VfMDEyMzQ1Njc4OWFiY2RlZiIsInByaW9yaXR5IjpmYWxzZSwibWF4X2RldmljZXMiOjMsImlhdCI6MTcwMDAwMDAwMCwiZXhwIjoxNzAwNjA0ODAwfQ.MdDIgGGJHsEL3Ck93xjXpRZ3ftmybk4kRJKfRD6qw8fZkohtxWeTrq0qkFj8KR5N2Ci41JoaZ39_31ii8ABNCg"
+    },
+    {
+      "name": "priority-30-days-with-warning",
+      "now": 1700086400,
+      "input": {
+        "licenseId": "lic_FAKE_priority",
+        "product": "swarm-console",
+        "deviceId": "dev_FAKE_fedcba9876543210",
+        "plan": {
+          "id": "swarm-console-priority-yearly",
+          "max_devices": 5,
+          "priority_support": 1,
+          "offline_grace_days": 30
+        },
+        "warn": "payment_past_due"
+      },
+      "expectedPayload": {
+        "v": 1,
+        "kid": "lic-test-1",
+        "lid": "lic_FAKE_priority",
+        "product": "swarm-console",
+        "plan": "swarm-console-priority-yearly",
+        "device": "dev_FAKE_fedcba9876543210",
+        "priority": true,
+        "max_devices": 5,
+        "warn": "payment_past_due",
+        "iat": 1700086400,
+        "exp": 1702678400
+      },
+      "expectedLease": "eyJ2IjoxLCJraWQiOiJsaWMtdGVzdC0xIiwibGlkIjoibGljX0ZBS0VfcHJpb3JpdHkiLCJwcm9kdWN0Ijoic3dhcm0tY29uc29sZSIsInBsYW4iOiJzd2FybS1jb25zb2xlLXByaW9yaXR5LXllYXJseSIsImRldmljZSI6ImRldl9GQUtFX2ZlZGNiYTk4NzY1NDMyMTAiLCJwcmlvcml0eSI6dHJ1ZSwibWF4X2RldmljZXMiOjUsIndhcm4iOiJwYXltZW50X3Bhc3RfZHVlIiwiaWF0IjoxNzAwMDg2NDAwLCJleHAiOjE3MDI2Nzg0MDB9.Z7jacSTUg3oqzrGyPd0282BJxrVvBNgOXj4unlU1C-aYsedad_OqCiwTKSe1F40QdHVaIY_wCE80321yUXGiDg"
+    }
+  ]
+}

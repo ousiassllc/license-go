@@ -1,0 +1,23 @@
+{
+  "description": "テスト専用の使い捨て Ed25519 鍵で作った固定の署名（秘密鍵は残さない）。署名対象は docs/api/endpoints.md「更新ファイルの署名」",
+  "public_keys": {
+    "upd-test-product-2026-1": {
+      "product": "test-product",
+      "key": "rKI8o7N+TcH+5Dd4DqMABGweubcKHwBoK6oUuHyBr7Y="
+    },
+    "upd-other-product-2026-1": {
+      "product": "other-product",
+      "key": "rKI8o7N+TcH+5Dd4DqMABGweubcKHwBoK6oUuHyBr7Y="
+    }
+  },
+  "valid": {
+    "kid": "upd-test-product-2026-1",
+    "product": "test-product",
+    "version": "1.2.3",
+    "os": "windows",
+    "arch": "amd64",
+    "sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+    "payload": "ousiass-update/v1\ntest-product\n1.2.3\nwindows\namd64\n9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+    "signature": "HpmnsYP313RCN5jqWiQqnSttz8xcLhX8r2JWOCkfP-wL1WlMVRT4emIew_-wQbJYw_CwU102bROpuqdsTcegBw"
+  }
+}
