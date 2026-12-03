@@ -581,3 +581,29 @@ func TestDefaultStorePath(t *testing.T) {
 		t.Fatalf("storePath = %q, want %q", c.storePath, want)
 	}
 }
+
+func TestReactivateAfterDeviceWasRemoved(t *testing.T) {
+	s := newTestSigner(t)
+	clock := &fakeClock{t: testBase}
+	removed := false
+	srv := newFakeServer(t, func(path string, _ map[string]any, w http.ResponseWriter, _ *http.Request) {
+		if path == "/v1/licenses/validate" && removed {
+			apiErr(w, 404, "device_not_activated", "")
+			return
+		}
+		now := clock.Now().Unix()
+		writeJSON(w, 200, map[string]any{"valid": true, "lease": s.lease(t, now, now+grace, nil), "licensee": map[string]any{"type": "personal"}})
+	})
+	c := newTestClient(t, srv.URL, s, clock, nil)
+	if _, err := c.Activate(context.Background(), testKey); err != nil {
+		t.Fatal(err)
+	}
+	removed = true
+	if st, err := c.Check(context.Background()); err != nil || st.Reason != ReasonNotActivated {
+		t.Fatalf("state %+v, err %v", st, err)
+	}
+	removed = false
+	if st, err := c.Activate(context.Background(), testKey); err != nil || !st.Valid {
+		t.Fatalf("state %+v, err %v", st, err)
+	}
+}

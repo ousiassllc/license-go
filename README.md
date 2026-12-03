@@ -35,6 +35,49 @@ if up.Available {
 
 エラーは `errors.Is` / `errors.As` で判定します: `ErrInvalidKey`、`ErrInactive`（`*InactiveError` が `Reason` を持つ）、`ErrNotActivated`、`*DeviceLimitError`（`Devices`）、`ErrUpdateVerify`。通信失敗・5xx・429 は `Activate` ではエラー、`Check` ではエラーにせず保存済みリースで `State` を返します。
 
+## SDK を使わない場合
+
+製品は SDK を使わず、API へ直接 POST してもかまいません（SDK に依存しない AGPL 製品など）。API 契約・リースの形式・更新ファイルの署名の形式は、サービス側の API 仕様に完結して書かれています。直接 POST する製品は、オフライン猶予を使うならリースの保存と署名検証、更新ファイルの署名検証、`device_id` の生成を自前で実装します。Customer Portal の URL は `POST /v1/licenses/portal` へ直接 POST します（SDK には含みません）。
+
+## Wails からの利用
+
+SDK は UI・goroutine・グローバル状態を持たないので、製品側で薄いバインディングを書きます。`State` は JSON タグ付きの値型で、TypeScript バインディングにそのまま出ます。
+
+```go
+// 製品側（例）。Wails にバインドする構造体
+type LicenseService struct {
+    c   *license.Client
+    ctx context.Context
+}
+
+func (s *LicenseService) Activate(key string) (license.State, error) { return s.c.Activate(s.ctx, key) }
+func (s *LicenseService) Check() (license.State, error)              { return s.c.Check(s.ctx) }
+func (s *LicenseService) State() license.State                       { return s.c.State() }
+```
+
+製品側が起動時に `Check` を呼び、以後 24 時間ごとに再実行します（D-13。スケジューラーは SDK に含みません）。
+
+更新は、起動時に `CheckUpdate(ctx, license.TriggerStartup)`、ユーザーの「更新を確認」で `TriggerManual`、6 時間ごとに `TriggerPeriodic` で呼びます。新しい版があればリリースノートを見せ、同意されたら `DownloadUpdate` → 製品の入れ替え処理 → 再起動です。
+
+```go
+func (s *LicenseService) CheckUpdate(trigger string) (license.UpdateCheck, error) {
+    return s.c.CheckUpdate(s.ctx, license.UpdateTrigger(trigger))
+}
+
+// 見送り
+_ = s.c.ReportUpdate(ctx, nowVersion, up.Latest.Version, license.UpdateSkipped, "")
+
+// 同意 → ダウンロード（検証に失敗すると verify_failed が自動で報告される）
+path, err := s.c.DownloadUpdate(ctx, *up.Latest, dir)
+// 製品は入れ替えの前に、前の版と入れようとした版を設定ファイルに覚えておく。
+// 入れ替えに失敗したら:
+_ = s.c.ReportUpdate(ctx, prevVersion, newVersion, license.UpdateInstallFailed, err.Error())
+// 新しい版で起動したあと:
+_ = s.c.ReportUpdate(ctx, prevVersion, nowVersion, license.UpdateInstalled, "")
+```
+
+更新 API の失敗は「今は更新なし」として扱い、アプリの利用は止めません（リースの扱いは `validate` だけが決めます）。
+
 ## 公開鍵（本番の値は未投入）
 
 - `keys.go`（リース用）と `update_keys.go`（更新用。`kid` → `{product, key}`）の表は、**このリポジトリでは空**です。本番の値は運営者が差し込みます。値はここでは作っていません。
