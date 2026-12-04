@@ -121,7 +121,9 @@ func newTestClient(t *testing.T, baseURL string, s testSigner, clock *fakeClock,
 		StorePath:  filepath.Join(dir, "sub", "license.json"),
 		AppVersion: "1.0.0",
 		PublicKeys: map[string]ed25519.PublicKey{testKid: s.pub},
-		Now:        clock.Now,
+		// AppVersion is set, so an update key is required (s.pub under updKid).
+		UpdatePublicKeys: map[string]ed25519.PublicKey{updKid: s.pub},
+		Now:              clock.Now,
 	}
 	if mod != nil {
 		mod(&cfg)

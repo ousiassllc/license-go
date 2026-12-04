@@ -103,8 +103,8 @@ func TestUpdateKeysAreSeparateFromLeaseKeys(t *testing.T) {
 	if _, ok := c.updateKeys[testKid]; ok {
 		t.Fatal("a lease key is usable as an update key")
 	}
-	// Nothing is embedded in the repository.
-	if len(updateKeyTable) != 0 || len(leaseKeyTable) != 0 {
+	// No lease key is embedded in the repository (update keys are never embedded).
+	if len(leaseKeyTable) != 0 {
 		t.Fatal("production keys must not be filled in by this repository")
 	}
 }
@@ -113,6 +113,41 @@ func TestNewFailsWithoutLeaseKeys(t *testing.T) {
 	_, err := New(Config{Product: testProduct, BaseURL: "https://x.test", StorePath: filepath.Join(t.TempDir(), "l.json")})
 	if err == nil || !strings.Contains(err.Error(), "PublicKeys") {
 		t.Fatalf("err = %v", err)
+	}
+}
+
+func TestNewFailsWithoutUpdateKeysWhenUpdatesAreUsed(t *testing.T) {
+	s := newTestSigner(t)
+	ids := deviceIDSource{
+		protectedID: func(string) (string, error) { return testDeviceID, nil },
+		configDir:   func() (string, error) { return t.TempDir(), nil },
+	}
+	base := Config{Product: testProduct, BaseURL: "https://x.test", PublicKeys: map[string]ed25519.PublicKey{testKid: s.pub}}
+
+	// AppVersion set (updates are used) but no update key: every update would
+	// fail verification after the download, so New refuses the config.
+	for name, keys := range map[string]map[string]ed25519.PublicKey{"nil": nil, "empty": {}} {
+		t.Run(name, func(t *testing.T) {
+			cfg := base
+			cfg.AppVersion = "1.0.0"
+			cfg.UpdatePublicKeys = keys
+			_, err := newClient(cfg, ids)
+			if err == nil || !strings.Contains(err.Error(), "UpdatePublicKeys") {
+				t.Fatalf("err = %v", err)
+			}
+		})
+	}
+
+	// Without AppVersion the product does not use updates; no update key is needed.
+	if _, err := newClient(base, ids); err != nil {
+		t.Fatalf("no AppVersion, no update key: %v", err)
+	}
+	// With AppVersion and one update key, New succeeds.
+	cfg := base
+	cfg.AppVersion = "1.0.0"
+	cfg.UpdatePublicKeys = map[string]ed25519.PublicKey{updKid: s.pub}
+	if _, err := newClient(cfg, ids); err != nil {
+		t.Fatalf("with an update key: %v", err)
 	}
 }
 

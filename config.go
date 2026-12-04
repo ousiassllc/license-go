@@ -33,14 +33,16 @@ type Config struct {
 	// Now is for tests. Defaults to time.Now.
 	Now func() time.Time
 	// AppVersion is required to use updates: the current version "X.Y.Z" (a
-	// leading "v" is allowed).
+	// leading "v" is allowed). Setting it means the product uses updates, so
+	// UpdatePublicKeys must then hold at least one key.
 	AppVersion string
 	// PublicKeys maps kid to the lease public key. Defaults to the embedded
 	// production keys; replace it for staging.
 	PublicKeys map[string]ed25519.PublicKey
-	// UpdatePublicKeys maps kid to the update public key. Defaults to the
-	// embedded production update keys; replace it for staging. Keys given here
-	// are taken to belong to Product.
+	// UpdatePublicKeys maps kid to the update public key. Required when
+	// AppVersion is set. No update key is embedded in this package: pass the
+	// keys of Product for the environment of BaseURL (staging and production
+	// use different keys). Keys given here are taken to belong to Product.
 	UpdatePublicKeys map[string]ed25519.PublicKey
 }
 
@@ -168,9 +170,12 @@ func leaseKeysFor(cfg Config) (map[string]ed25519.PublicKey, error) {
 	return keys, nil
 }
 
+// updateKeysFor returns the update keys of cfg.Product. A product that uses
+// updates (AppVersion set) must pass at least one key: without one, every
+// downloaded update would fail verification.
 func updateKeysFor(cfg Config) (map[string]updateKey, error) {
-	if cfg.UpdatePublicKeys == nil {
-		return parseUpdateKeys(updateKeyTable)
+	if cfg.AppVersion != "" && len(cfg.UpdatePublicKeys) == 0 {
+		return nil, errors.New("license: no update public keys: set Config.UpdatePublicKeys when Config.AppVersion is set (no update key is embedded in the SDK)")
 	}
 	keys := make(map[string]updateKey, len(cfg.UpdatePublicKeys))
 	for kid, k := range cfg.UpdatePublicKeys {

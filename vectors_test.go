@@ -125,13 +125,13 @@ func TestUpdateSignatureVector(t *testing.T) {
 	readVector(t, "update-signature.json", &vec)
 	v := vec.Valid
 
-	table := make(map[string]updateKeyEntry, len(vec.PublicKeys))
+	keys := make(map[string]updateKey, len(vec.PublicKeys))
 	for kid, k := range vec.PublicKeys {
-		table[kid] = updateKeyEntry{Product: k.Product, Key: k.Key}
-	}
-	keys, err := parseUpdateKeys(table)
-	if err != nil {
-		t.Fatal(err)
+		key, err := decodePublicKey(k.Key)
+		if err != nil {
+			t.Fatal(err)
+		}
+		keys[kid] = updateKey{product: k.Product, key: key}
 	}
 
 	if got := string(updateSigningMessage(v.Product, v.Version, v.OS, v.Arch, v.SHA256)); got != v.Payload {
