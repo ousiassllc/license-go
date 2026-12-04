@@ -20,7 +20,7 @@ c, err := license.New(license.Config{
     Product:          "nefos-video",                 // 製品スラッグ（フルセットのキーでもこの製品の ID）
     BaseURL:          "https://license.ousiass.com",
     AppVersion:       "1.4.0",                       // 更新を使うなら必須（X.Y.Z）
-    UpdatePublicKeys: updateKeys,                    // AppVersion があるなら必須。この製品・この環境の更新用の公開鍵
+    UpdatePublicKeys: updateKeys,                    // AppVersion が X.Y.Z なら必須。この製品・この環境の更新用の公開鍵
 })
 
 st, err := c.Activate(ctx, key) // キー入力。成功時にキーとリースを保存
@@ -83,7 +83,7 @@ _ = s.c.ReportUpdate(ctx, prevVersion, nowVersion, license.UpdateInstalled, "")
 
 - リース用: `keys.go` の表は**このリポジトリでは空**です。本番の値は運営者が差し込みます。値はここでは作っていません。表が空のままだと、`Config.PublicKeys` を渡さない限り `New` はエラーを返します（鍵なしで検証を通すことはありません）。staging の鍵は埋め込まず、`Config.PublicKeys` で渡します。
 - 更新用: SDK には**埋め込みません**。製品が自分の公開鍵を `Config.UpdatePublicKeys`（`kid` → 32 バイトの Ed25519 公開鍵）で渡します。鍵は製品ごと・環境（staging・production）ごとに別です。
-- `AppVersion` を設定している（更新を使う）のに `UpdatePublicKeys` が 0 本なら、`New` はエラーを返します（ダウンロードしてから署名の検証で必ず落ちる設定を、起動時に見つけるため）。`AppVersion` が空の製品（更新を使わない）は渡さなくてかまいません。
+- `AppVersion` が `X.Y.Z`（更新を使う）なのに `UpdatePublicKeys` が 0 本なら、`New` はエラーを返します（ダウンロードしてから署名の検証で必ず落ちる設定を、起動時に見つけるため）。`AppVersion` が空や `dev` など `X.Y.Z` でない製品（更新を使わない。`CheckUpdate` はサーバーを呼ばない）は渡さなくてかまいません。
 - 渡した鍵はすべて `Config.Product` の鍵として扱い、ほかの製品の `kid` は検証に使いません。
 - 鍵を替えるときは、新旧の公開鍵を両方渡した版を先に配り、行き渡ってから CI の署名を新しい鍵に切り替えます。
 - staging と production で渡す鍵をどう切り替えるかは製品側の書き方です（決まった書き方はまだありません）。
