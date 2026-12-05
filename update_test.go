@@ -103,8 +103,8 @@ func TestUpdateKeysAreSeparateFromLeaseKeys(t *testing.T) {
 	if _, ok := c.updateKeys[testKid]; ok {
 		t.Fatal("a lease key is usable as an update key")
 	}
-	// Nothing is embedded in the repository.
-	if len(updateKeyTable) != 0 || len(leaseKeyTable) != 0 {
+	// No lease key is embedded in the repository (update keys are never embedded).
+	if len(leaseKeyTable) != 0 {
 		t.Fatal("production keys must not be filled in by this repository")
 	}
 }
@@ -113,6 +113,48 @@ func TestNewFailsWithoutLeaseKeys(t *testing.T) {
 	_, err := New(Config{Product: testProduct, BaseURL: "https://x.test", StorePath: filepath.Join(t.TempDir(), "l.json")})
 	if err == nil || !strings.Contains(err.Error(), "PublicKeys") {
 		t.Fatalf("err = %v", err)
+	}
+}
+
+func TestNewFailsWithoutUpdateKeysWhenUpdatesAreUsed(t *testing.T) {
+	s := newTestSigner(t)
+	ids := deviceIDSource{
+		protectedID: func(string) (string, error) { return testDeviceID, nil },
+		configDir:   func() (string, error) { return t.TempDir(), nil },
+	}
+	base := Config{Product: testProduct, BaseURL: "https://x.test", PublicKeys: map[string]ed25519.PublicKey{testKid: s.pub}}
+
+	// AppVersion is X.Y.Z (updates are used) but no update key: every update
+	// would fail verification after the download, so New refuses the config.
+	for name, keys := range map[string]map[string]ed25519.PublicKey{"nil": nil, "empty": {}} {
+		for _, v := range []string{"1.0.0", "v1.0.0"} {
+			t.Run(name+"/"+v, func(t *testing.T) {
+				cfg := base
+				cfg.AppVersion = v
+				cfg.UpdatePublicKeys = keys
+				_, err := newClient(cfg, ids)
+				if err == nil || !strings.Contains(err.Error(), "UpdatePublicKeys") {
+					t.Fatalf("err = %v", err)
+				}
+			})
+		}
+	}
+
+	// AppVersion not X.Y.Z (empty, a dev build): CheckUpdate never calls the
+	// server, so updates are off and no update key is needed.
+	for _, v := range []string{"", "dev", "(devel)", "1.2"} {
+		cfg := base
+		cfg.AppVersion = v
+		if _, err := newClient(cfg, ids); err != nil {
+			t.Fatalf("AppVersion %q, no update key: %v", v, err)
+		}
+	}
+	// With AppVersion and one update key, New succeeds.
+	cfg := base
+	cfg.AppVersion = "1.0.0"
+	cfg.UpdatePublicKeys = map[string]ed25519.PublicKey{updKid: s.pub}
+	if _, err := newClient(cfg, ids); err != nil {
+		t.Fatalf("with an update key: %v", err)
 	}
 }
 
