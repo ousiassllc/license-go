@@ -103,14 +103,15 @@ func TestUpdateKeysAreSeparateFromLeaseKeys(t *testing.T) {
 	if _, ok := c.updateKeys[testKid]; ok {
 		t.Fatal("a lease key is usable as an update key")
 	}
-	// No lease key is embedded in the repository (update keys are never embedded).
-	if len(leaseKeyTable) != 0 {
-		t.Fatal("production keys must not be filled in by this repository")
+	// Update keys are never embedded: the embedded table holds lease keys only.
+	if len(leaseKeyTable) != 1 {
+		t.Fatalf("leaseKeyTable = %v, want only the production lease key", leaseKeyTable)
 	}
 }
 
 func TestNewFailsWithoutLeaseKeys(t *testing.T) {
-	_, err := New(Config{Product: testProduct, BaseURL: "https://x.test", StorePath: filepath.Join(t.TempDir(), "l.json")})
+	// An explicit empty Config.PublicKeys replaces the embedded keys.
+	_, err := New(Config{Product: testProduct, BaseURL: "https://x.test", StorePath: filepath.Join(t.TempDir(), "l.json"), PublicKeys: map[string]ed25519.PublicKey{}})
 	if err == nil || !strings.Contains(err.Error(), "PublicKeys") {
 		t.Fatalf("err = %v", err)
 	}

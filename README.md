@@ -81,7 +81,7 @@ _ = s.c.ReportUpdate(ctx, prevVersion, nowVersion, license.UpdateInstalled, "")
 
 ## 公開鍵
 
-- リース用: `keys.go` の表は**このリポジトリでは空**です。本番の値は運営者が差し込みます。値はここでは作っていません。表が空のままだと、`Config.PublicKeys` を渡さない限り `New` はエラーを返します（鍵なしで検証を通すことはありません）。staging の鍵は埋め込まず、`Config.PublicKeys` で渡します。
+- リース用: `keys.go` の表に本番の公開鍵（kid `lic-production-1`）が入っています。`Config.PublicKeys` を渡さなければ、この鍵でリースを検証します。`Config.PublicKeys` を渡すと埋め込みの鍵は使われません（空の表を渡すと `New` はエラーを返します）。staging の鍵は埋め込まず、`Config.PublicKeys` で渡します。
 - 更新用: SDK には**埋め込みません**。製品が自分の公開鍵を `Config.UpdatePublicKeys`（`kid` → 32 バイトの Ed25519 公開鍵）で渡します。鍵は製品ごと・環境（staging・production）ごとに別です。
 - `AppVersion` が `X.Y.Z`（更新を使う）なのに `UpdatePublicKeys` が 0 本なら、`New` はエラーを返します（ダウンロードしてから署名の検証で必ず落ちる設定を、起動時に見つけるため）。`AppVersion` が空や `dev` など `X.Y.Z` でない製品（更新を使わない。`CheckUpdate` はサーバーを呼ばない）は渡さなくてかまいません。
 - 渡した鍵はすべて `Config.Product` の鍵として扱い、ほかの製品の `kid` は検証に使いません。

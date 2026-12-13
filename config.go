@@ -166,7 +166,7 @@ func leaseKeysFor(cfg Config) (map[string]ed25519.PublicKey, error) {
 		}
 	}
 	if len(keys) == 0 {
-		return nil, errors.New("license: no lease public keys: set Config.PublicKeys (no production key is embedded in keys.go)")
+		return nil, errors.New("license: no lease public keys: set Config.PublicKeys")
 	}
 	return keys, nil
 }
