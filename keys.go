@@ -9,14 +9,12 @@ import (
 // leaseKeyTable is the table of production lease-signing public keys:
 // kid -> standard base64 (with padding) of the raw 32-byte Ed25519 public key.
 //
-// It is intentionally empty in this repository. The production values are
-// issued by the service operator and must be filled in by the operator, e.g.
-//
-//	"2026-1": "<base64 of the 32-byte public key>",
-//
-// Until then New fails unless Config.PublicKeys is set (for example with a
-// staging key). During rotation, list the old and the new kid side by side.
-var leaseKeyTable = map[string]string{}
+// Only production keys belong here. A staging key is passed through
+// Config.PublicKeys instead. During rotation, list the old and the new kid
+// side by side.
+var leaseKeyTable = map[string]string{
+	"lic-production-1": "gwx0yPswMh5GfuJKmgEuW5+5BgOX9Y8fsAODvroWktc=",
+}
 
 // parseLeaseKeys decodes a kid -> base64 table into public keys.
 func parseLeaseKeys(table map[string]string) (map[string]ed25519.PublicKey, error) {
